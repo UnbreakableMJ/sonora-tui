@@ -151,6 +151,9 @@ pub enum ProviderKind {
     /// SoundCloud: signed in to on soundcloud.com in a window, or the
     /// `Cookie` header of a signed-in tab pasted on the login screen.
     Soundcloud,
+    /// Anghami: authorised in the browser, which calls back to a port the
+    /// provider listens on. Only where a client id is configured.
+    Anghami,
     /// YouTube Music: as a guest, or with the `Cookie` header of a signed-in
     /// music.youtube.com tab pasted on the login screen.
     Youtube,
@@ -161,12 +164,13 @@ pub enum ProviderKind {
 
 impl ProviderKind {
     /// Every service, in the order the Settings row steps through them.
-    pub const ALL: [ProviderKind; 10] = [
+    pub const ALL: [ProviderKind; 11] = [
         ProviderKind::Tidal,
         ProviderKind::Spotify,
         ProviderKind::Apple,
         ProviderKind::Deezer,
         ProviderKind::Soundcloud,
+        ProviderKind::Anghami,
         ProviderKind::Youtube,
         ProviderKind::Subsonic,
         ProviderKind::Jellyfin,
@@ -196,6 +200,7 @@ impl ProviderKind {
             ProviderKind::Apple => ["Apple Music", "apple"],
             ProviderKind::Deezer => ["Deezer", "deezer"],
             ProviderKind::Soundcloud => ["SoundCloud", "soundcloud"],
+            ProviderKind::Anghami => ["Anghami", "anghami"],
             ProviderKind::Youtube => ["YouTube Music", "youtube"],
             ProviderKind::Subsonic => ["Subsonic server", "subsonic"],
             ProviderKind::Jellyfin => ["Jellyfin", "jellyfin"],

@@ -18,6 +18,7 @@ mod tidal_extras;
 
 use std::sync::Arc;
 
+use anyhow::Context as _;
 use music::MusicProvider;
 
 use crate::config::{Config, ProviderKind};
@@ -91,13 +92,14 @@ impl Provider for plex::PlexProvider {
     }
 }
 
-/// sonora has no lyrics of TIDAL's, Apple Music's, Deezer's or SoundCloud's
-/// own. A folder's and YouTube Music's, which need no sign-in, are among
+/// sonora has no lyrics of TIDAL's, Apple Music's, Deezer's, SoundCloud's
+/// or Anghami's own. A folder's and YouTube Music's, which need no sign-in, are among
 /// the sources every track is asked.
 impl Provider for tidal::TidalProvider {}
 impl Provider for apple::AppleProvider {}
 impl Provider for deezer::DeezerProvider {}
 impl Provider for soundcloud::SoundCloudProvider {}
+impl Provider for anghami::AnghamiProvider {}
 impl Provider for youtube::YouTubeProvider {}
 impl Provider for local::LocalProvider {}
 
@@ -156,9 +158,22 @@ pub fn provider_for(config: &Config) -> anyhow::Result<Arc<dyn Provider>> {
         ProviderKind::Apple => Arc::new(apple::AppleProvider::new()),
         ProviderKind::Deezer => Arc::new(deezer::DeezerProvider::new()),
         ProviderKind::Soundcloud => Arc::new(soundcloud::SoundCloudProvider::new()),
+        ProviderKind::Anghami => Arc::new(
+            anghami::AnghamiProvider::from_env()
+                .context("Anghami needs a client id of its own in SONORA_ANGHAMI_CLIENT_ID")?,
+        ),
         ProviderKind::Youtube => Arc::new(youtube::YouTubeProvider::new()),
         ProviderKind::Local => Arc::new(local_files()),
     })
+}
+
+/// Whether Settings steps through `kind`. Anghami hands its client ids out
+/// itself and none ships with this app, so without one it could only fail.
+pub fn offered(kind: ProviderKind) -> bool {
+    match kind {
+        ProviderKind::Anghami => anghami::AnghamiProvider::from_env().is_some(),
+        _ => true,
+    }
 }
 
 /// The service of the music folders. Its index and artwork go under this
@@ -197,6 +212,12 @@ mod tests {
         })
     }
 
+    /// An Anghami provider whatever the environment names. Built, it has
+    /// read and asked nothing.
+    fn anghami_with_a_client() -> anghami::AnghamiProvider {
+        anghami::AnghamiProvider::new("test").expect("a client")
+    }
+
     #[test]
     fn the_services_with_lyrics_of_their_own_hand_them_over_and_the_others_none() {
         let own = |provider: &dyn Provider| provider.own_lyrics().map(|l| l.name());
@@ -209,6 +230,7 @@ mod tests {
             own(&apple::AppleProvider::new()),
             own(&deezer::DeezerProvider::new()),
             own(&soundcloud::SoundCloudProvider::new()),
+            own(&anghami_with_a_client()),
         ] {
             assert_eq!(none, None);
         }
@@ -221,6 +243,7 @@ mod tests {
             config.provider.kind = kind;
             let provider: Arc<dyn Provider> = match kind {
                 ProviderKind::Spotify => Arc::new(spotify_away_from_home()),
+                ProviderKind::Anghami => Arc::new(anghami_with_a_client()),
                 _ => provider_for(&config).unwrap(),
             };
             assert_eq!(ProviderKind::of_slug(provider.kind()), Some(kind));

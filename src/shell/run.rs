@@ -9276,8 +9276,8 @@ mod tests {
         assert!(screen(&mut looped).contains("Song c — "));
 
         // Shuffle is turned on, and not off by a second word of it.
-        looped.carry_out(asked(Command::Shuffle(true))).await;
-        looped.carry_out(asked(Command::Shuffle(true))).await;
+        looped.carry_out(asked(Command::Shuffle(true.into()))).await;
+        looped.carry_out(asked(Command::Shuffle(true.into()))).await;
         assert!(looped.app.queue.shuffled());
         // Nothing of this is a device of its own.
         looped.carry_out(asked(Command::Released)).await;

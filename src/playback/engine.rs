@@ -673,7 +673,7 @@ fn translate(event: music::PlaybackEvent, starts: &mut Starts) -> Option<Playbac
         }
         Engine::Unavailable {
             id: Some(id),
-            timed_out: true,
+            cause: music::Unplayable::TimedOut,
         } => Some(failed(
             &id,
             "the service did not answer in time; check the connection".into(),
@@ -959,6 +959,7 @@ mod tests {
             id: id.into(),
             track: music::TrackSignal {
                 encoding,
+                converted: None,
                 rate,
                 channels: 2,
                 normalisation: music::Normalisation::Off,
@@ -1077,7 +1078,7 @@ mod tests {
         let event = translate(
             music::PlaybackEvent::Unavailable {
                 id: Some("655911".into()),
-                timed_out: false,
+                cause: music::Unplayable::Failed,
             },
             &mut Starts::default(),
         );
@@ -1100,7 +1101,7 @@ mod tests {
         assert!(translate(playing("1"), &mut starts).is_some());
         let failed = music::PlaybackEvent::Unavailable {
             id: Some("2".into()),
-            timed_out: false,
+            cause: music::Unplayable::Failed,
         };
         assert!(translate(failed, &mut starts).is_some());
         assert!(
@@ -1173,7 +1174,7 @@ mod tests {
         let event = translate(
             music::PlaybackEvent::Unavailable {
                 id: Some("655911".into()),
-                timed_out: true,
+                cause: music::Unplayable::TimedOut,
             },
             &mut Starts::default(),
         );

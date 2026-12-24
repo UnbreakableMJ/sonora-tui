@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
-# Moves every git dependency on sonorahq/sonora to one commit, by default the
-# head of its main, and makes Cargo.toml's [patch.crates-io] table a copy of
+# Moves every git dependency on sonorahq/sonora-core to one commit, by default
+# the head of its main, and makes Cargo.toml's [patch.crates-io] table a copy of
 # sonora's own at that commit: a dependency's patches are not applied to the
 # crates that use it, and `music` only builds against them. Cargo.lock
 # follows, moving no more than the new pins need.
+#
+# `webview` stays on its own pin: it is the one crate still taken from
+# sonorahq/sonora, and it depends on none of these.
 #
 # Prints changed=, old=, new= and subject= lines, for $GITHUB_OUTPUT.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-old=$(sed -nE 's#^music = \{ git = "https://github.com/sonorahq/sonora", rev = "([0-9a-f]+)".*#\1#p' Cargo.toml)
-new=${1:-$(git ls-remote https://github.com/sonorahq/sonora HEAD | cut -f1)}
+old=$(sed -nE 's#^music = \{ git = "https://github.com/sonorahq/sonora-core", rev = "([0-9a-f]+)".*#\1#p' Cargo.toml)
+new=${1:-$(git ls-remote https://github.com/sonorahq/sonora-core HEAD | cut -f1)}
 # Two lines: set -e does not stop at a test that fails before an &&.
 test -n "$old"
 test -n "$new"
@@ -18,12 +21,18 @@ if [ "$old" = "$new" ]; then echo "changed=false"; exit 0; fi
 
 theirs=$(mktemp)
 trap 'rm -f "$theirs" Cargo.toml.new' EXIT
-curl -fsSL "https://raw.githubusercontent.com/sonorahq/sonora/$new/Cargo.toml" > "$theirs"
+curl -fsSL "https://raw.githubusercontent.com/sonorahq/sonora-core/$new/Cargo.toml" > "$theirs"
 
 # The table's lines, comments included, up to the next table; $( ) drops the
 # blank lines at its end.
 patches() { awk '/^\[/ { inside = ($0 == "[patch.crates-io]"); next } inside' "$1"; }
-wanted=$(patches "$theirs")
+# An entry that is a path names a folder of theirs, which is not here: it goes,
+# with the comment over it. Theirs is for Android, and Sonora's app has none.
+wanted=$(patches "$theirs" | awk '
+  /^#/ { above = above $0 "\n"; next }
+  / = \{ path = / { above = ""; next }
+  { printf "%s", above; above = ""; print }
+')
 test -n "$wanted"
 # A patch of a git source is a table of its own, which this does not copy.
 if grep '^\[patch\.' "$theirs" | grep -qvx '\[patch\.crates-io\]'; then
@@ -68,4 +77,4 @@ echo "$said" >&2
 echo "changed=true"
 echo "old=${old:0:7}"
 echo "new=${new:0:7}"
-echo "subject=build(deps): move sonora's crates from sonorahq/sonora@${old:0:7} to ${new:0:7}"
+echo "subject=build(deps): move sonora's crates from sonorahq/sonora-core@${old:0:7} to ${new:0:7}"

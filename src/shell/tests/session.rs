@@ -1176,6 +1176,26 @@ fn soundcloud_comes_after_deezer_on_the_service_row() {
 }
 
 #[test]
+fn anghami_is_on_the_service_row_only_with_a_client_id() {
+    use crate::config::ProviderKind;
+    let mut app = signed_in(sidebar::Section::Settings);
+    app.config_path = None;
+    app.config.provider.kind = ProviderKind::Soundcloud;
+    app.update(Action::CarouselNext);
+    // Whoever runs the tests may have one in the environment.
+    let next = match crate::catalogue::offered(ProviderKind::Anghami) {
+        true => ProviderKind::Anghami,
+        false => ProviderKind::Youtube,
+    };
+    assert_eq!(app.config.provider.kind, next);
+
+    // Named in the config all the same, it steps on rather than starting over.
+    app.config.provider.kind = ProviderKind::Anghami;
+    app.update(Action::CarouselNext);
+    assert_eq!(app.config.provider.kind, ProviderKind::Youtube);
+}
+
+#[test]
 fn discord_is_sent_a_cover_only_where_anyone_can_fetch_it() {
     // A server's cover address signs in to it: shown on a profile, it
     // would let anyone in.

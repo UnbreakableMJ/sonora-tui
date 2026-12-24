@@ -13,7 +13,7 @@ use tracing_subscriber::EnvFilter;
 /// is dropped: a test checks it.
 const DEFAULT_FILTER: &str = "sonora_tui=info,music=warn,storage=warn,webview=warn,rodio=warn,\
     engine=warn,sound=warn,soloist=warn,spotify=warn,spotifyapis=warn,tidal=warn,apple=warn,\
-    deezer=warn,soundcloud=warn,youtube=warn,jellyfin=warn,plex=warn,subsonic=warn,local=warn,\
+    deezer=warn,soundcloud=warn,anghami=warn,youtube=warn,jellyfin=warn,plex=warn,subsonic=warn,local=warn,\
     logic=warn,scrobble=warn,lyrics=warn,lyric_sources=warn,artwork=warn,widevine=warn";
 
 /// The subscriber that writes the log to `file`, to be installed by `main`.
@@ -157,7 +157,7 @@ mod tests {
             .collect();
         let missing: Vec<String> = manifest
             .lines()
-            .filter(|line| line.contains("github.com/sonorahq/sonora\""))
+            .filter(|line| line.contains("git = \"https://github.com/sonorahq/sonora"))
             .map(|line| {
                 let named = line.split(" = ").next().unwrap_or(line);
                 // A crate renamed here logs under its own name.

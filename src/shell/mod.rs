@@ -2435,6 +2435,8 @@ pub struct App {
     /// The listen in progress: the track playing, as a service files it,
     /// and as the service it came from heard it start.
     pub listen: Option<crate::scrobble::Listen>,
+    /// The parts of its track heard so far.
+    pub heard: logic::heard::Heard,
     /// How long the stream of a track is, as the engine said once it
     /// opened it: what a listen of it is weighed against.
     pub stream_length: Option<(crate::domain::TrackId, std::time::Duration)>,
@@ -3531,11 +3533,14 @@ impl App {
         };
         self.left = Some(left);
         let heard = listen.heard_at(played);
+        let now = std::time::SystemTime::now();
+        self.heard.follow(false, played, now);
         let streamed = crate::catalogue::Streamed {
             id: listen.id.clone(),
             started: listen.play.at,
-            ended: std::time::SystemTime::now(),
+            ended: now,
             played: heard,
+            stretches: self.heard.finish(),
             began: listen.began,
             stopped: left,
             shuffle: listen.shuffle,
@@ -3581,6 +3586,8 @@ impl App {
         listen.last = at;
         listen.began = self.left.unwrap_or(music::Cause::Listener);
         listen.shuffle = self.queue.shuffled();
+        self.heard = logic::heard::Heard::default();
+        self.heard.follow(self.now_playing.playing, at, now);
         let outbox = &mut self.scrobble_outbox;
         outbox.tell(
             &listen,
@@ -3641,6 +3648,8 @@ impl App {
         };
         let at = self.now_playing.position;
         listen.told = at;
+        let now = std::time::SystemTime::now();
+        self.heard.follow(self.now_playing.playing, at, now);
         let told = crate::scrobble::Heard::Report(listen.id.clone(), report, at);
         self.scrobble_outbox.tell(listen, told);
     }
@@ -3654,6 +3663,8 @@ impl App {
         };
         listen.played = listen.heard_at(at);
         listen.last = at;
+        let now = std::time::SystemTime::now();
+        self.heard.follow(self.now_playing.playing, at, now);
     }
 
     /// Whether the listen in progress is of the track playing now.
@@ -7459,7 +7470,10 @@ impl App {
         match command {
             Command::Next => Some(Action::QueueNext),
             Command::SelectQueue(uid) => self.queue.row_of(&uid).map(Action::JumpInQueue),
-            Command::Shuffle(on) => (on != self.queue.shuffled()).then_some(Action::ToggleShuffle),
+            // Smart shuffle, which this queue has none of, is plain shuffle here.
+            Command::Shuffle(asked) => {
+                (asked.shuffles() != self.queue.shuffled()).then_some(Action::ToggleShuffle)
+            }
             Command::Repeat(mode) => {
                 self.queue.repeat = mode.into();
                 None

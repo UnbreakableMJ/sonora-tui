@@ -3346,6 +3346,17 @@ fn each_track_left_hands_its_service_how_long_it_played_and_why_it_began_and_end
             ("Six".to_owned(), secs(2), Listener, Listener, true),
         ]
     );
+    // And which parts of it were heard, either side of the jump.
+    let parts = app
+        .scrobble_outbox
+        .heard
+        .iter()
+        .find_map(|(_, heard)| match heard {
+            Heard::Streamed(s) => Some(s.stretches.iter().map(|p| (p.from, p.to)).collect()),
+            _ => None,
+        });
+    let parts: Vec<_> = parts.expect("the first track's");
+    assert_eq!(parts, [(secs(0), secs(30)), (secs(40), secs(52))]);
 }
 
 #[test]

@@ -180,7 +180,7 @@ The service comes from the config, and TIDAL is the default:
 
 ```toml
 [provider]
-kind = "tidal"   # spotify, apple, deezer, soundcloud, youtube, subsonic, jellyfin, plex, local
+kind = "tidal"   # spotify, apple, deezer, soundcloud, anghami, youtube, subsonic, jellyfin, plex, local
 ```
 
 Settings (`7`, `8` on a Subsonic server, which lists Radio, or `9` on
@@ -198,6 +198,7 @@ Each signs in from the same screen, its own way:
 | `apple` | Paste the `Cookie` header of a signed-in music.apple.com tab. Playback needs Google's Widevine module: see below. |
 | `deezer` | Paste the `Cookie` header (or just the `arl` cookie) of a signed-in deezer.com tab; on a family plan, pick your profile. |
 | `soundcloud` | Paste the `Cookie` header of a signed-in soundcloud.com tab. Label releases need Google's Widevine module: see below. When SoundCloud doubts the app, it asks you to show it you are not a robot in a window of its own: pass the check there and what it stopped goes through; close it and that is given up. |
+| `anghami` | A link opens in the browser; authorise there and come back. Search and your library only: nothing plays yet, and likes and playlists cannot be changed from here. Needs a client id from Anghami: see [Anghami](#anghami) below. |
 | `youtube` | `g` to continue as a guest, or paste the `Cookie` header of a signed-in music.youtube.com tab; with several accounts on it, pick one, and switch to another later on the YouTube channel row of Settings. |
 | `subsonic` | Server and user asked on the login screen the first time, then kept in the config; the password is typed at sign-in, and the session is kept until the server changes. Moved to another address in Settings, an empty password signs in there with the one kept. |
 | `jellyfin` | The same as `subsonic`; an account with no password signs in with an empty one, and an empty user signs in by Quick Connect. |
@@ -336,6 +337,20 @@ kind = "local"
 [local]
 folders = ["~/Music", "/media/flac"]
 ```
+
+### Anghami
+
+Anghami's API is asked under a client id, which Anghami issues itself and
+this app has none of. With one of your own, start the app with it in the
+environment and pick the service in Settings, which leaves it out otherwise:
+
+```sh
+SONORA_ANGHAMI_CLIENT_ID=your-client-id sonora-tui
+```
+
+Register `http://127.0.0.1:8990/anghami` as the client's redirect address,
+or name the one you registered in `SONORA_ANGHAMI_REDIRECT_URI`. It has to be
+an `http` address of this computer. Only the `read` scope is asked for.
 
 ### Apple Music, SoundCloud and Widevine
 
@@ -724,7 +739,7 @@ local files).
 service's icon, the first credited artist's picture, or sonora-tui's.
 Icons are what you upload to your application on the Developer Portal,
 under Rich Presence › Art Assets, keyed by the service's name: `tidal`,
-`spotify`, `deezer`, `apple`, `youtube`, `soundcloud`, `subsonic`,
+`spotify`, `deezer`, `apple`, `youtube`, `soundcloud`, `anghami`, `subsonic`,
 `jellyfin`, `plex`, `local` for files, and `sonora-tui`. The artist's
 picture is the service's own, only where anyone may fetch it as with the
 covers above; elsewhere, while it is asked for, and with `hide_details`,

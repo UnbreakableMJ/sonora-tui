@@ -81,6 +81,9 @@ pub struct Streamed {
     /// How long it actually played: pauses and the distance a seek jumped
     /// are not counted.
     pub played: Duration,
+    /// The parts of the track that were heard, which TIDAL counts a play
+    /// from.
+    pub stretches: Vec<music::Stretch>,
     pub began: music::Cause,
     pub stopped: music::Cause,
     pub shuffle: bool,
@@ -2280,6 +2283,7 @@ impl Session {
             started: s.started,
             ended: s.ended,
             played: s.played,
+            stretches: s.stretches.clone(),
             began: s.began,
             stopped: s.stopped,
             shuffle: s.shuffle,

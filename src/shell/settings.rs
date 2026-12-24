@@ -592,7 +592,12 @@ pub fn cycle(config: &mut crate::config::Config, setting: Setting, forward: bool
         // Picked here, switched on Enter: the account signs in again, which
         // is not something to do seven times on the way through the list.
         Setting::Service => {
-            let all = crate::config::ProviderKind::ALL;
+            // The one picked stays in even when not offered, or a step from
+            // it would start over at the first.
+            let all: Vec<_> = crate::config::ProviderKind::ALL
+                .into_iter()
+                .filter(|k| *k == config.provider.kind || crate::catalogue::offered(*k))
+                .collect();
             let at = all
                 .iter()
                 .position(|k| *k == config.provider.kind)
